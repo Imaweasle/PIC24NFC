@@ -31,12 +31,16 @@
 #ifndef XC_HEADER_TEMPLATE_H
 #define	XC_HEADER_TEMPLATE_H
 
+
 #include <xc.h> // include processor files - each processor file is guarded.  
 #include "./delay.h"
 #include "stdint.h"
 #include "stdbool.h"
 #include "math.h"
-#include "./font8x8.h"
+
+
+
+
 
 
 // TODO Insert C++ class definitions if appropriate
@@ -113,15 +117,19 @@ extern "C" {
         uint8_t x;
         uint8_t y;
     };
-    enum font_t {
+    enum font {
         FONT_8x8
     };
     
     typedef struct color color_t;
     typedef struct point point_t;
-    
+    typedef enum font font_t;
     
     void drawLine( point_t start, point_t end, color_t color);
+    
+    
+    
+    int writeDisplay(const char* str, point_t start, font_t fontSelect, color_t color);
     
     
     void delay_ms(int time);

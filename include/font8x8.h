@@ -1,7 +1,11 @@
 #pragma once
+#ifndef FONT_SMALL
+#define FONT_SMALL
+
+
 #include "stdint.h"
 
-uint8_t smallFontTable[128][8] = {
+uint8_t fontTable8x8[128][8] = {
     {0, 0, 0, 0, 0, 0, 0, 0}, // [0] Null Character
     {0, 0, 0, 0, 0, 0, 0, 0}, // [1] Start of Heading (unused)
     {0, 0, 0, 0, 0, 0, 0, 0}, // [2] Start of Text (unused)
@@ -35,7 +39,7 @@ uint8_t smallFontTable[128][8] = {
     {0, 0, 0, 0, 0, 0, 0, 0}, // [30] Record Separator (unused)
     {0, 0, 0, 0, 0, 0, 0, 0}, // [31] Unit Separator (unused)
     {0, 0, 0, 0, 0, 0, 0, 0}, // [32] Space
-    {0, 0, 0, 0, 0, 0, 0, 0}, // [33] Exclamation mark
+    {0xC0, 0xC0, 0xC0, 0xC0, 0, 0xC0, 0xC0, 0}, // [33] Exclamation mark
     {0, 0, 0, 0, 0, 0, 0, 0}, // [34] Double quotes
     {0, 0, 0, 0, 0, 0, 0, 0}, // [35] Number sign
     {0, 0, 0, 0, 0, 0, 0, 0}, // [36] Dollar sign
@@ -70,7 +74,7 @@ uint8_t smallFontTable[128][8] = {
     {0x70, 0x88, 0x88, 0xF8, 0x88, 0x88, 0x88, 0x00}, // [65] A
     {0xF0, 0x88, 0x88, 0xF0, 0x88, 0x88, 0xF0, 0x00}, // [66] B
     {0x70, 0x88, 0x80, 0x80, 0x80, 0x88, 0x70, 0x00}, // [67] C
-    {0x80, 0x88, 0x88, 0x88, 0x88, 0x88, 0x80, 0x00}, // [68] D
+    {0xF0, 0x88, 0x88, 0x88, 0x88, 0x88, 0xF0, 0x00}, // [68] D
     {0xF8, 0x80, 0x80, 0xF0, 0x80, 0x80, 0xF8, 0x00}, // [69] E
     {0xF8, 0x80, 0x80, 0xF0, 0x80, 0x80, 0x80, 0x00}, // [70] F
     {0x78, 0x84, 0x80, 0x80, 0x9C, 0x84, 0x78, 0x00}, // [71] G
@@ -131,3 +135,4 @@ uint8_t smallFontTable[128][8] = {
     {0, 0, 0, 0, 0, 0, 0, 0},                         // [126] ~ tilde
     {0, 0, 0, 0, 0, 0, 0, 0}                          // [127] DEL Delete
 };
+#endif

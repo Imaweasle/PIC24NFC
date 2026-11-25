@@ -1,5 +1,5 @@
 #include "../include/SSD1351.h"
-
+#include "../include/font8x8.h"
 
 
 byte param;
@@ -48,6 +48,67 @@ void displaySetup() {
     
     
 }
+
+
+
+
+
+ int writeDisplay(const char* str, point_t start, font_t fontSelect, color_t color) {
+     switch(fontSelect) {
+         case FONT_8x8:
+             ;
+         default:
+             ;
+            byte rows = 0;
+            byte columns;
+            byte i = 0;
+            byte characterRow;
+            byte data[16];
+            char nextChar = str[0];
+            while(nextChar != '\0') {
+                rows = 0;
+                while(rows < 8) {
+                    characterRow = fontTable8x8[str[i]][rows];
+                    for(columns=0; columns < 8; columns++) {
+                        if(characterRow & 128) {
+                            data[columns*2] = color.MSB;
+                            data[columns*2+1] = color.LSB;
+                        } else {
+                            data[columns*2] = 0;
+                            data[columns*2+1] = 0;
+                        }
+                        characterRow = characterRow << 1;
+                    }
+                    
+                    setColumn(start.x+(8*i), start.x+(8*i)+8);
+                    setRow(start.y-rows, start.y-rows+1);
+                    chipEnable(1);
+                    setDC(0);
+
+                    param = WRITE_RAM;
+                    spiWrite(&param, 1);
+
+                    setDC(1);
+                    
+                    spiWrite(data, 16);
+                    
+                    
+                    setDC(0);
+                    chipEnable(0);
+                    rows++;
+
+                }
+                i++;
+                nextChar = str[i];
+            }
+     }
+     
+     
+     return 0;    
+     
+ }
+
+
 
 
 //Set DC (command is low)
