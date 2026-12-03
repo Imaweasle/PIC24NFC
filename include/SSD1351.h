@@ -37,7 +37,7 @@
 #include "stdint.h"
 #include "stdbool.h"
 #include "math.h"
-
+#include "./commonDefs.h"
 
 
 
@@ -59,7 +59,6 @@
 
 #define DC 0x8000 //pin 15
 
-typedef uint8_t byte;
 
 
 //List of commands
@@ -96,6 +95,11 @@ typedef uint8_t byte;
 #define HORIZONTAL_SCROLL 0x96 //Horizontal Scroll setting
 #define STOP_MOVING 0x9E //Stop Horizontal Scroll (ram data needs to be rewritten after this command)
 #define START_MOVING 0x9F //Start Horizontal scroll
+
+
+
+#define SPI_LEADER_DATA RPOR5bits.RP11R = 7 //Less messed up term for MOSI
+#define SPI_CLOCK RPOR5bits.RP10R = 8 //SCLK
 
 
 //Color definitons:

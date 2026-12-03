@@ -20,8 +20,8 @@ void displaySetup() {
     SPI1CON1bits.SMP = 0;       // Input data is sampled at the middle of data output time
     SPI1CON1bits.CKE = 0;       // Serial output data changes on transition from
                                 // Idle clock state to active clock state
-    SPI1CON1bits.CKP = 1;       // Idle state for clock is a low level;
-                                // active state is a high level
+    SPI1CON1bits.CKP = 1;       // Idle state for clock is a high level;
+                                // active state is a low level
     SPI1CON1bits.PPRE = 2;     //4 to 1 decrease
     SPI1CON1bits.SPRE = 7;      //1:1
     SPI1STATbits.SPIROV = 0;
@@ -30,8 +30,11 @@ void displaySetup() {
     
     
 
-    RPOR4bits.RP9R = 7;
-    RPOR4bits.RP8R = 8;
+    #ifndef SPI_PIN_SETUP
+    #define SPI_PIN_SETUP
+    SPI_LEADER_DATA;
+    SPI_CLOCK;
+    #endif
 
     
     
