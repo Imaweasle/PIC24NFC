@@ -20,8 +20,8 @@ void displaySetup() {
     SPI1CON1bits.SMP = 0;       // Input data is sampled at the middle of data output time
     SPI1CON1bits.CKE = 0;       // Serial output data changes on transition from
                                 // Idle clock state to active clock state
-    SPI1CON1bits.CKP = 1;       // Idle state for clock is a low level;
-                                // active state is a high level
+    SPI1CON1bits.CKP = 1;       // Idle state for clock is a high level;
+                                // active state is a low level
     SPI1CON1bits.PPRE = 2;     //4 to 1 decrease
     SPI1CON1bits.SPRE = 7;      //1:1
     SPI1STATbits.SPIROV = 0;
@@ -30,8 +30,11 @@ void displaySetup() {
     
     
 
-    RPOR4bits.RP9R = 7;
-    RPOR4bits.RP8R = 8;
+    #ifndef SPI_PIN_SETUP
+    #define SPI_PIN_SETUP
+    SPI_LEADER_DATA;
+    SPI_CLOCK;
+    #endif
 
     
     
@@ -63,7 +66,7 @@ void displaySetup() {
             byte columns;
             byte i = 0;
             byte characterRow;
-            byte data[16];
+            byte data[17];
             char nextChar = str[0];
             while(nextChar != '\0') {
                 rows = 0;
@@ -80,7 +83,7 @@ void displaySetup() {
                         characterRow = characterRow << 1;
                     }
                     
-                    setColumn(start.x+(8*i), start.x+(8*i)+8);
+                    setColumn(start.x+(8*i), start.x+(8*i)+7);
                     setRow(start.y-rows, start.y-rows+1);
                     chipEnable(1);
                     setDC(0);
@@ -210,6 +213,45 @@ void drawLine( point_t start, point_t end, color_t color) {
     }
     
 }
+
+int writeConDisplay(const char *str, point_t start, font_t fontSelect, color_t color) {
+    char partialString[17];
+    byte fullIndex = 0;
+    byte partialIndex = 1;
+    byte remainingChars;
+    byte yStep;  //yStep is the pixel height of the font
+    byte xStep;
+    if(fontSelect == FONT_8x8) {
+        
+        yStep = 8;
+        xStep = 8;
+    }
+    remainingChars = (128-start.x) / xStep;
+    point_t newPoint;
+    newPoint.x = start.x;
+    newPoint.y = start.y;
+    partialString[0] = str[fullIndex];
+    remainingChars--;
+    for(fullIndex = 1; str[fullIndex - 1] != '\0'; fullIndex++) { 
+        if(remainingChars > 0 && str[fullIndex] != '\0') {
+            partialString[partialIndex] = str[fullIndex];
+            remainingChars--;
+            partialIndex++;
+        } else {
+            partialString[partialIndex] = '\0';
+            writeDisplay(partialString, newPoint, fontSelect, color);
+            remainingChars = 128 / xStep;
+            partialIndex = 0;
+            partialString[partialIndex] = str[fullIndex];
+            partialIndex++;
+            remainingChars--;
+            newPoint.x = 0;
+            newPoint.y -= yStep;
+        }
+    }
+    return 0;
+}
+
 
 void setPixel(point_t spot, color_t color) {
     setColumn(spot.x, spot.x+1);
