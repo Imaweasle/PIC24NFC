@@ -7,8 +7,8 @@
 
 
 #include "xc.h"
-#include "EE2361_SDlib_rev1.h"
-#include "EE2361_LCDlib_rev1.h"
+#include "../include/EE2361_SDlib_rev1.h"
+
 
 void SPI_init(void) {
     // configure SD module pins
@@ -19,6 +19,10 @@ void SPI_init(void) {
     _TRISB13 = 1; // MISO/SDI is IN
     _CN13PUE = 1; // enable pullup resistor on pin RB13
         
+    IFS0bits.SPI1IF = 0; // Clear the Interrupt flag
+    IEC0bits.SPI1IE = 0; // Disable the interrupt
+       
+    
     // configure PPS for SPI1 (MISO. MOSI, SCLK)
     __builtin_write_OSCCONL(OSCCON & 0xBF); // turn off "safety net"
     
@@ -29,23 +33,27 @@ void SPI_init(void) {
     
     __builtin_write_OSCCONL(OSCCON | 0x40); // returns the "safety net" onto OSCCON register
     
+    
+    
+    
     //SPI1 setup
     SPI1CON1 = 0; // reset SPI1 control register
     SPI1STAT = 0; // set LOW to safely change SPI settings
     
     SPI1CON1bits.MSTEN = 1; // enable PIC24 as master
     SPI1CON1bits.MODE16 = 0; // in 8 bit mode so we can send bytes instead of words
-    SPI1CON1bits.CKP = 0; // clock polarity: idle clock is LOW
-    SPI1CON1bits.CKE = 1; // clock edge: data changes on falling edge
+    SPI1CON1bits.CKP = 1; // clock polarity: idle clock is LOW
+    SPI1CON1bits.CKE = 0; // clock edge: data changes on falling edge
     SPI1CON1bits.SMP = 0; // received data is sampled in middle
-       
+    
     SPI1CON1bits.DISSCK = 0; // enable SCLK/SCK1 output 
     SPI1CON1bits.DISSDO = 0; // enable MOSI/SDO1 output
     
     // setting the peripheral (or slave) clock frequency (SCK1)
     // SPI1 has a primary and secondary clock prescalar (PPRE & SPRE)
     // for initialization, SD card SCLK must be at 100kHz to 400kHz; choose 250kHz
-    SPI1CON1bits.PPRE = 0b00; // PPRE = 64
+    //SPI1CON1bits.PPRE = 0b00; // PPRE = 64
+    SPI1CON1bits.PPRE = 2;
     SPI1CON1bits.SPRE = 0b111; // SPRE = 1
 
     SPI1STATbits.SPIEN = 1; // enable SPI on PIC24
@@ -112,8 +120,9 @@ uint8_t SD_init(void) {
     uint8_t isSDHC;
         
     _LATB10 = 1; // deselect SD card 
-    delay(10); // short delay before sending clock cycles
-    
+    for(int i = 0; i <10; i++) {  // short delay before sending clock cycles
+        delay1000();
+    }
     for (int i = 0; i < 10; i++) {
         SPI_transfer(0xFF); // sends 8 bits, 10 times
     }
@@ -147,7 +156,7 @@ uint8_t SD_init(void) {
             SD_deselect();
             timeout++;
             
-            delay(1);
+            delay1000();
         }
         if (response != 0x00) {
             return 3; // card initialization timed out

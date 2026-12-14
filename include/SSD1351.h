@@ -39,7 +39,7 @@
 #include <xc.h> // include processor files - each processor file is guarded.
 
 // TODO Insert C++ class definitions if appropriate
-#define CS 0x2000 // pin 13 active low
+#define CS 0x0040 // pin 10 active low
 /*
  * Reset triggers the following values:
  * Display is Off
@@ -107,8 +107,8 @@
        // command)
 #define START_MOVING 0x9F // Start Horizontal scroll
 
-#define SPI_LEADER_DATA RPOR5bits.RP11R = 7 // Less messed up term for MOSI
-#define SPI_CLOCK RPOR5bits.RP10R = 8       // SCLK
+#define SPI_LEADER_DATA RPOR6bits.RP12R = 7; // set pin RB12 as MOSI/SDO1   RPOR5bits.RP11R = 7 // Less messed up term for MOSI
+#define SPI_CLOCK RPOR5bits.RP11R = 8       // SCLK
 
 // Color definitions (16 bit integers):
 

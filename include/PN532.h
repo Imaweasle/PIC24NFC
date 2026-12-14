@@ -3,6 +3,9 @@
 #include "delay.h"
 #include <xc.h>
 
+//#ifndef PN532LIB
+//#define PN532LIB
+
 #define PN532_ADDR 0x24
 
 
@@ -149,7 +152,7 @@ enum nfcError {
 };
 
 
-byte defaultKeyA[6] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF }; //Manufacturer default KeyA for authentication
+//byte defaultKeyA[6] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF }; //Manufacturer default KeyA for authentication
 
 //I was prototyping something but realized it may be too complicated to do rn
 /*
@@ -303,3 +306,5 @@ nfcError_t mifareClassicReadDataBlock(byte blockNumber, byte* data);
 
 //Not yet implemented
 nfcError_t readCard();
+
+//#endif

@@ -7,7 +7,8 @@ byte param;
 
 void displaySetup() {
 
-    /* The following code sequence shows SPI register configuration for Master mode */
+    #ifndef SPI_PIN_SETUP
+    #define SPI_PIN_SETUP
     IFS0bits.SPI1IF = 0; // Clear the Interrupt flag
     IEC0bits.SPI1IE = 0; // Disable the interrupt
     
@@ -30,8 +31,7 @@ void displaySetup() {
     
     
 
-    #ifndef SPI_PIN_SETUP
-    #define SPI_PIN_SETUP
+    
     SPI_LEADER_DATA;
     SPI_CLOCK;
     #endif
@@ -44,7 +44,7 @@ void displaySetup() {
     //IFS0bits.SPI1IF = 0; // Clear the Interrupt flag
     //IEC0bits.SPI1IE = 1; // Enable the interrupt
     
-    TRISB = 0x1FFF;
+    TRISB &= 0x3FBF;
     LATB |= RST;
     chipEnable(0);
     setDC(0);

@@ -9,6 +9,7 @@
 #define	EE2361_SDLIB_REV1_H
 
 #include <stdint.h>
+#include "delay.h"
 
 #ifdef	__cplusplus
 extern "C" {
