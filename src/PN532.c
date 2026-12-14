@@ -4,7 +4,7 @@
 const byte PN532_ACK[6] = {0, 0, 0xFF, 0, 0xFF, 0};
 const byte PN532_NACK[6] = {0, 0, 0xFF, 0xFF, 0, 0};
 
-byte nfcPacketBuffer[64];
+
 
 volatile int elapsedTime_ms;
 
@@ -60,7 +60,123 @@ nfcError_t nfcInit() {
 }
 
 
-nfcError_t nfcRead(byte* data, byte len) {
+
+
+nfcError_t mifareClassicAuthenticateBlock(byte* uid, uint32_t blockNumber, byte keyNumber, byte *keyData) {
+    byte i;
+    
+    byte xBuf[64];
+    
+    // Prepare the authentication command //
+    xBuf[0] = PN532_COMMAND_INDATAEXCHANGE;   // Data Exchange Header
+    xBuf[1] = 1;                              // Logical number of the relevant target
+    xBuf[2] = (keyNumber) ? MIFARE_CMD_AUTH_B : MIFARE_CMD_AUTH_A;
+    xBuf[3] = blockNumber;     
+    memcpy(xBuf + 4, keyData, 6); //This shouldn't de-reference hopefully
+    xBuf[10] = uid[0];
+    xBuf[11] = uid[1];
+    xBuf[12] = uid[2];
+    xBuf[13] = uid[3];
+    nfcError_t status = nfcWrite(xBuf, 14);
+    if(status != NO_ERROR) {
+        return status;
+    }
+    status = nfcRead(xBuf);
+    if(status != NO_ERROR) {
+        return status;
+    }
+    if(xBuf[0] != 0x00) {
+        return AUTH_FAILED;
+    }
+    
+    return NO_ERROR;
+    
+    
+}
+
+nfcError_t mifareClassicReadDataBlock(byte blockNumber, byte* data) {
+    byte xBuf[64];
+    
+    xBuf[0] = PN532_COMMAND_INDATAEXCHANGE;
+    xBuf[1] = 1;    // Logical number of the relevant target
+    xBuf[2] = MIFARE_CMD_READ;  //Mifare read command
+    xBuf[3] = blockNumber;
+    
+    nfcError_t status = nfcWrite(xBuf, 4);
+    if(status != NO_ERROR) {
+        return status;
+    }
+    status  = nfcRead(xBuf); //This is probably gonna be 17 bytes
+    if(status != NO_ERROR) {
+        return status;
+    }
+    if(xBuf[0]) { //If this isn't zero we can assume we have an error
+        return MIFARE_READ_ERROR;
+    }
+    //If I need to I can remove this for better performance
+    memcpy(data, xBuf + 1, 16);
+    return NO_ERROR;
+    
+    
+}
+
+
+
+
+
+
+
+
+
+nfcError_t SAMConfig() {
+    uint8_t xBuf[64]; //Can change later just easier when I don't know how much space is needed
+    xBuf[0] = PN532_COMMAND_SAMCONFIGURATION;
+    xBuf[1] = 0x01; // normal mode, aka don't use SAM
+    xBuf[2] = 0x14; // timeout 50ms * 20 = 1 second
+    xBuf[3] = 0x01; // use IRQ pin!
+    
+    nfcError_t status = nfcWrite(xBuf, 4);
+    if(status != NO_ERROR) {
+        return status;
+    }
+    memset(xBuf, 0, sizeof(xBuf));
+    status = nfcRead(xBuf);
+    return(status);
+    
+}
+nfcError_t readPassiveTargetID(byte cardBaudRate, byte* uid, byte* len) {
+    byte xBuf[15]; // eight should accomodate reading later too
+    xBuf[0] = PN532_COMMAND_INLISTPASSIVETARGET;
+    xBuf[1] = 1; //Sets the max number of cards
+    xBuf[2] = cardBaudRate;
+    
+    nfcError_t status = nfcWrite(xBuf, 3);
+    if(status != NO_ERROR) {
+        return status;
+    }
+    status = nfcRead(xBuf);
+    if(status != NO_ERROR) {
+        return status;
+    }
+    
+    //The command we sent should return the Tags Found in byte 0 and we set that expectation to 1
+    if(xBuf[0] != 1) {
+        return INCORRECT_CARD_NUMBER;
+    }
+    //Byte 1 seems to just contain a tag number which is not super useful rn
+    //Bytes 2-4 are kinda unimportant right now they are the ATQA (bytes 2 and 3) and the SAK which say what card we have and what it supports, we are just gonna guess though
+    *len = xBuf[5];
+    byte i;
+    for(i = 0; i < xBuf[5]; i++) {
+        uid[i] = xBuf[6+i];
+    }
+    
+    return NO_ERROR;
+    
+}
+
+nfcError_t nfcRead(byte* data) {
+    byte nfcPacketBuffer[64];
     byte length;
     nfcError_t status = nfcResponseLength(&length);
     if(status) {
@@ -80,7 +196,7 @@ nfcError_t nfcRead(byte* data, byte len) {
         return PN532_INVALID_FRAME;
     }
     length = nfcPacketBuffer[4];
-    if(0 != length+nfcPacketBuffer[5] || PN532_MISO != nfcPacketBuffer[6]) {
+    if(0 != ((length+nfcPacketBuffer[5]) & 0xFF) || PN532_MISO != nfcPacketBuffer[6]) {
         return PN532_INVALID_FRAME;
     }
     
@@ -88,12 +204,15 @@ nfcError_t nfcRead(byte* data, byte len) {
     byte command = nfcPacketBuffer[7];
     byte sum = PN532_MISO + command;
     int i;
-    for(i = 0; i < len; i++) {
+    for(i = 0; i < length - 2; i++) { //Length includes TFI + command + data.
         data[i] = nfcPacketBuffer[8+i];
         sum += data[i];
     }
-    byte checksum = nfcPacketBuffer[len + 8];
-    if(0 != checksum + sum){
+
+    sum += nfcPacketBuffer[8+i];
+    
+    byte checksum = nfcPacketBuffer[i + 8 + 1];
+    if(0 != ((checksum + sum) & 0xFF )){ // This auto casts to an integer for some reason so I need to make sure it stays within byre bounds
         return PN532_INVALID_FRAME;
     }
     return NO_ERROR;
@@ -106,7 +225,7 @@ nfcError_t readICInfo(byte* info) {
     if(status) {
         return status;
     }
-    return(nfcRead(info, 4));
+    return(nfcRead(info));
     
 }
 
@@ -132,7 +251,7 @@ nfcError_t nfcResponseLength(byte* len) {
 
 //Write data to the PN532
 nfcError_t nfcWrite(byte *data, byte len) {
-    
+    byte nfcPacketBuffer[64];
     
     
     nfcPacketBuffer[0] = PN532_PREAMBLE;
@@ -166,6 +285,7 @@ nfcError_t nfcWrite(byte *data, byte len) {
 
 //Read the acknowledge frame
 nfcError_t readAckFrame() {
+    byte nfcPacketBuffer[64];
     nfcError_t status;
     byte tries = 0;
     byte xBuf[6] = {0, 0, 0, 0, 0, 0}; //This is for cmp later

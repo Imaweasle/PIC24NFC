@@ -66,7 +66,7 @@ void displaySetup() {
             byte columns;
             byte i = 0;
             byte characterRow;
-            byte data[16];
+            byte data[17];
             char nextChar = str[0];
             while(nextChar != '\0') {
                 rows = 0;
@@ -83,7 +83,7 @@ void displaySetup() {
                         characterRow = characterRow << 1;
                     }
                     
-                    setColumn(start.x+(8*i), start.x+(8*i)+8);
+                    setColumn(start.x+(8*i), start.x+(8*i)+7);
                     setRow(start.y-rows, start.y-rows+1);
                     chipEnable(1);
                     setDC(0);
@@ -213,6 +213,45 @@ void drawLine( point_t start, point_t end, color_t color) {
     }
     
 }
+
+int writeConDisplay(const char *str, point_t start, font_t fontSelect, color_t color) {
+    char partialString[17];
+    byte fullIndex = 0;
+    byte partialIndex = 1;
+    byte remainingChars;
+    byte yStep;  //yStep is the pixel height of the font
+    byte xStep;
+    if(fontSelect == FONT_8x8) {
+        
+        yStep = 8;
+        xStep = 8;
+    }
+    remainingChars = (128-start.x) / xStep;
+    point_t newPoint;
+    newPoint.x = start.x;
+    newPoint.y = start.y;
+    partialString[0] = str[fullIndex];
+    remainingChars--;
+    for(fullIndex = 1; str[fullIndex - 1] != '\0'; fullIndex++) { 
+        if(remainingChars > 0 && str[fullIndex] != '\0') {
+            partialString[partialIndex] = str[fullIndex];
+            remainingChars--;
+            partialIndex++;
+        } else {
+            partialString[partialIndex] = '\0';
+            writeDisplay(partialString, newPoint, fontSelect, color);
+            remainingChars = 128 / xStep;
+            partialIndex = 0;
+            partialString[partialIndex] = str[fullIndex];
+            partialIndex++;
+            remainingChars--;
+            newPoint.x = 0;
+            newPoint.y -= yStep;
+        }
+    }
+    return 0;
+}
+
 
 void setPixel(point_t spot, color_t color) {
     setColumn(spot.x, spot.x+1);
