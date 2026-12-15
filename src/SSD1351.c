@@ -43,8 +43,12 @@ void displaySetup() {
     // Interrupt Controller Settings
     //IFS0bits.SPI1IF = 0; // Clear the Interrupt flag
     //IEC0bits.SPI1IE = 1; // Enable the interrupt
-    
-    TRISB = 0x1FFF;
+    _TRISB7 = 0;
+    _TRISB11 = 0;
+    _TRISB12 = 0;
+    _TRISB13 = 1;
+    _TRISB14 = 0;
+    _TRISB15 = 0;
     LATB |= RST;
     chipEnable(0);
     setDC(0);
