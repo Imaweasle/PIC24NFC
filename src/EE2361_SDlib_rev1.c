@@ -19,9 +19,14 @@ void SPI_init(void) {
     _TRISB13 = 1; // MISO/SDI is IN
     _CN13PUE = 1; // enable pullup resistor on pin RB13
         
+    
+    
+    #ifndef SPI_PIN_SETUP
+    #define SPI_PIN_SETUP
+
     IFS0bits.SPI1IF = 0; // Clear the Interrupt flag
     IEC0bits.SPI1IE = 0; // Disable the interrupt
-       
+     
     
     // configure PPS for SPI1 (MISO. MOSI, SCLK)
     __builtin_write_OSCCONL(OSCCON & 0xBF); // turn off "safety net"
@@ -57,6 +62,7 @@ void SPI_init(void) {
     SPI1CON1bits.SPRE = 0b111; // SPRE = 1
 
     SPI1STATbits.SPIEN = 1; // enable SPI on PIC24
+    #endif 
 }
 
 uint8_t SPI_transfer(uint8_t data) {

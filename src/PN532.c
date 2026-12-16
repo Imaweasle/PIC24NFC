@@ -94,6 +94,30 @@ nfcError_t mifareClassicAuthenticateBlock(byte* uid, uint32_t blockNumber, byte 
     
 }
 
+nfcError_t mifareClassicWriteDataBlock(byte blockNumber, byte* data) {
+    
+    byte xBuf[64];
+    xBuf[0] = PN532_COMMAND_INDATAEXCHANGE;
+    xBuf[1] = 1;
+    xBuf[2] = MIFARE_CMD_WRITE;
+    xBuf[3] = blockNumber;
+    memcpy(xBuf + 4, data, 16);
+    
+    
+    nfcError_t status = nfcWrite(xBuf, 20);
+    if(status != NO_ERROR) {
+        return status;
+    }
+    status = nfcRead(xBuf);
+    if(status != NO_ERROR) {
+        return status;
+    }
+    
+    return NO_ERROR;
+}
+
+
+
 nfcError_t mifareClassicReadDataBlock(byte blockNumber, byte* data) {
     byte xBuf[64];
     
