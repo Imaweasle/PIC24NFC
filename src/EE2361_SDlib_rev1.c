@@ -8,7 +8,6 @@
 
 #include "xc.h"
 #include "EE2361_SDlib_rev1.h"
-#include "EE2361_LCDlib_rev1.h"
 
 void SPI_init(void) {
     // configure SD module pins
@@ -35,8 +34,8 @@ void SPI_init(void) {
     
     SPI1CON1bits.MSTEN = 1; // enable PIC24 as master
     SPI1CON1bits.MODE16 = 0; // in 8 bit mode so we can send bytes instead of words
-    SPI1CON1bits.CKP = 0; // clock polarity: idle clock is LOW
-    SPI1CON1bits.CKE = 1; // clock edge: data changes on falling edge
+    SPI1CON1bits.CKP = 1; // clock polarity: idle clock is HIGH
+    SPI1CON1bits.CKE = 0; // clock edge: data changes on falling edge
     SPI1CON1bits.SMP = 0; // received data is sampled in middle
        
     SPI1CON1bits.DISSCK = 0; // enable SCLK/SCK1 output 
@@ -68,12 +67,12 @@ void SPI_fastMode(void) {
 }
 
 void SD_select(void) {
-    _LATB10 = 0; // sets SS LOW to select
+    _LATB10 = 1; // sets SS LOW to select
     SPI_transfer(0xFF); // allow 8 clock cycles to pass to settle
 }
 
 void SD_deselect(void) {
-    _LATB10 = 1; // sets SS LOW to select
+    _LATB10 = 0; // sets SS HIGH to deselect
     SPI_transfer(0xFF); // send 8 clock cycles to fully select
 }
 
@@ -97,7 +96,6 @@ uint8_t SD_sendCommand(uint8_t cmd, uint32_t arg, uint8_t crc) {
         response = SPI_transfer(0xFF); // gives codes that show what happened when talking to SD
         timeout++; 
     }
-    
     return response; // return the received bytes from the SPI transaction    
 }
 
@@ -111,8 +109,8 @@ uint8_t SD_init(void) {
     uint8_t OCR[4]; // Operating Conditions register on SD card - captures multi-byte responses
     uint8_t isSDHC;
         
-    _LATB10 = 1; // deselect SD card 
-    delay(10); // short delay before sending clock cycles
+    SD_deselect(); // deselect SD card 
+    delay100(); // short delay before sending clock cycles
     
     for (int i = 0; i < 10; i++) {
         SPI_transfer(0xFF); // sends 8 bits, 10 times
@@ -147,7 +145,7 @@ uint8_t SD_init(void) {
             SD_deselect();
             timeout++;
             
-            delay(1);
+            delay100();
         }
         if (response != 0x00) {
             return 3; // card initialization timed out

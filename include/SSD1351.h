@@ -39,7 +39,7 @@
 #include <xc.h> // include processor files - each processor file is guarded.
 
 // TODO Insert C++ class definitions if appropriate
-#define CS 0x4000 // pin 14 active low
+#define CS 0x0040 // pin 14 active low
 /*
  * Reset triggers the following values:
  * Display is Off
@@ -50,7 +50,7 @@
  * direction of the COM outputs Command 0xA2,0xB1,0xB3,0xBB,0xBE are locked by
  * command 0xFD
  */
-#define RST 0x0080 // pin 7 active low
+#define RST 0x4000 // pin 7 active low
 
 #define DC 0x8000 // pin 15
 

@@ -43,22 +43,15 @@ void displaySetup() {
     // Interrupt Controller Settings
     //IFS0bits.SPI1IF = 0; // Clear the Interrupt flag
     //IEC0bits.SPI1IE = 1; // Enable the interrupt
-    _TRISB7 = 0;
-    _TRISB11 = 0;
-    _TRISB12 = 0;
-    _TRISB13 = 1;
-    _TRISB14 = 0;
-    _TRISB15 = 0;
+    _TRISB6 = 0; // CS
+    _TRISB11 = 0; // CLK
+    _TRISB12 = 0; // MOSI/DIN
+    _TRISB14 = 0; // RST
+    _TRISB15 = 0; // D/C
     LATB |= RST;
     chipEnable(0);
     setDC(0);
-    
-    
 }
-
-
-
-
 
  int writeDisplay(const char* str, point_t start, font_t fontSelect, color_t color) {
      switch(fontSelect) {
@@ -114,9 +107,6 @@ void displaySetup() {
      return 0;    
      
  }
-
-
-
 
 //Set DC (command is low)
 void setDC(bool x) {
@@ -273,16 +263,7 @@ void setPixel(point_t spot, color_t color) {
     spiWrite(data, 2);
     setDC(0);
     chipEnable(0);
-         
-   
-    
 }
-
-
-
-
-
-
 
 void setRow(byte start, byte stop) {
     chipEnable(1);

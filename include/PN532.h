@@ -149,7 +149,7 @@ enum nfcError {
 };
 
 
-byte defaultKeyA[6] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF }; //Manufacturer default KeyA for authentication
+extern const byte defaultKeyA[6]; //Manufacturer default KeyA for authentication
 
 //I was prototyping something but realized it may be too complicated to do rn
 /*
