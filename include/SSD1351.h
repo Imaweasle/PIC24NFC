@@ -39,7 +39,7 @@
 #include <xc.h> // include processor files - each processor file is guarded.
 
 // TODO Insert C++ class definitions if appropriate
-#define CS 0x0040 // pin 10 active low
+#define CS 0x0040 // pin 6 active low
 /*
  * Reset triggers the following values:
  * Display is Off
