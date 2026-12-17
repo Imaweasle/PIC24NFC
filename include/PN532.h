@@ -3,6 +3,9 @@
 #include "delay.h"
 #include <xc.h>
 
+//#ifndef PN532LIB
+//#define PN532LIB
+
 #define PN532_ADDR 0x24
 
 
@@ -145,7 +148,8 @@ enum nfcError {
   I2C_ACK_NOT_RECIEVED = 8,
   INCORRECT_CARD_NUMBER = 9,
   AUTH_FAILED = 10,
-  MIFARE_READ_ERROR = 11
+  MIFARE_READ_ERROR = 11,
+  MIFARE_WRITE_ERROR = 12
 };
 
 
@@ -303,3 +307,10 @@ nfcError_t mifareClassicReadDataBlock(byte blockNumber, byte* data);
 
 //Not yet implemented
 nfcError_t readCard();
+
+
+
+nfcError_t mifareClassicWriteDataBlock(byte blockNumber, byte* data);
+
+
+//#endif

@@ -7,7 +7,8 @@
 
 
 #include "xc.h"
-#include "EE2361_SDlib_rev1.h"
+#include "../include/EE2361_SDlib_rev1.h"
+
 
 void SPI_init(void) {
     // configure SD module pins
@@ -18,6 +19,15 @@ void SPI_init(void) {
     _TRISB13 = 1; // MISO/SDI is IN
     _CN13PUE = 1; // enable pullup resistor on pin RB13
         
+    
+    
+    #ifndef SPI_PIN_SETUP
+    #define SPI_PIN_SETUP
+
+    IFS0bits.SPI1IF = 0; // Clear the Interrupt flag
+    IEC0bits.SPI1IE = 0; // Disable the interrupt
+     
+    
     // configure PPS for SPI1 (MISO. MOSI, SCLK)
     __builtin_write_OSCCONL(OSCCON & 0xBF); // turn off "safety net"
     
@@ -28,6 +38,9 @@ void SPI_init(void) {
     
     __builtin_write_OSCCONL(OSCCON | 0x40); // returns the "safety net" onto OSCCON register
     
+    
+    
+    
     //SPI1 setup
     SPI1CON1 = 0; // reset SPI1 control register
     SPI1STAT = 0; // set LOW to safely change SPI settings
@@ -37,17 +50,19 @@ void SPI_init(void) {
     SPI1CON1bits.CKP = 1; // clock polarity: idle clock is HIGH
     SPI1CON1bits.CKE = 0; // clock edge: data changes on falling edge
     SPI1CON1bits.SMP = 0; // received data is sampled in middle
-       
+    
     SPI1CON1bits.DISSCK = 0; // enable SCLK/SCK1 output 
     SPI1CON1bits.DISSDO = 0; // enable MOSI/SDO1 output
     
     // setting the peripheral (or slave) clock frequency (SCK1)
     // SPI1 has a primary and secondary clock prescalar (PPRE & SPRE)
     // for initialization, SD card SCLK must be at 100kHz to 400kHz; choose 250kHz
-    SPI1CON1bits.PPRE = 0b00; // PPRE = 64
+    //SPI1CON1bits.PPRE = 0b00; // PPRE = 64
+    SPI1CON1bits.PPRE = 2;
     SPI1CON1bits.SPRE = 0b111; // SPRE = 1
 
     SPI1STATbits.SPIEN = 1; // enable SPI on PIC24
+    #endif 
 }
 
 uint8_t SPI_transfer(uint8_t data) {
