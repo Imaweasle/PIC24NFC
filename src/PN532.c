@@ -3,6 +3,7 @@
 
 const byte PN532_ACK[6] = {0, 0, 0xFF, 0, 0xFF, 0};
 const byte PN532_NACK[6] = {0, 0, 0xFF, 0xFF, 0, 0};
+const byte defaultKeyA[6] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
 
 
 

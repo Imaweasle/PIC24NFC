@@ -48,13 +48,7 @@ void displaySetup() {
     LATB |= RST;
     chipEnable(0);
     setDC(0);
-    
-    
 }
-
-
-
-
 
  int writeDisplay(const char* str, point_t start, font_t fontSelect, color_t color) {
      switch(fontSelect) {
@@ -110,9 +104,6 @@ void displaySetup() {
      return 0;    
      
  }
-
-
-
 
 //Set DC (command is low)
 void setDC(bool x) {
@@ -269,16 +260,7 @@ void setPixel(point_t spot, color_t color) {
     spiWrite(data, 2);
     setDC(0);
     chipEnable(0);
-         
-   
-    
 }
-
-
-
-
-
-
 
 void setRow(byte start, byte stop) {
     chipEnable(1);
