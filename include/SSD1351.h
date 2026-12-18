@@ -1,36 +1,3 @@
-/* Microchip Technology Inc. and its subsidiaries.  You may use this software
- * and any derivatives exclusively with Microchip products.
- *
- * THIS SOFTWARE IS SUPPLIED BY MICROCHIP "AS IS".  NO WARRANTIES, WHETHER
- * EXPRESS, IMPLIED OR STATUTORY, APPLY TO THIS SOFTWARE, INCLUDING ANY IMPLIED
- * WARRANTIES OF NON-INFRINGEMENT, MERCHANTABILITY, AND FITNESS FOR A
- * PARTICULAR PURPOSE, OR ITS INTERACTION WITH MICROCHIP PRODUCTS, COMBINATION
- * WITH ANY OTHER PRODUCTS, OR USE IN ANY APPLICATION.
- *
- * IN NO EVENT WILL MICROCHIP BE LIABLE FOR ANY INDIRECT, SPECIAL, PUNITIVE,
- * INCIDENTAL OR CONSEQUENTIAL LOSS, DAMAGE, COST OR EXPENSE OF ANY KIND
- * WHATSOEVER RELATED TO THE SOFTWARE, HOWEVER CAUSED, EVEN IF MICROCHIP HAS
- * BEEN ADVISED OF THE POSSIBILITY OR THE DAMAGES ARE FORESEEABLE.  TO THE
- * FULLEST EXTENT ALLOWED BY LAW, MICROCHIP'S TOTAL LIABILITY ON ALL CLAIMS
- * IN ANY WAY RELATED TO THIS SOFTWARE WILL NOT EXCEED THE AMOUNT OF FEES, IF
- * ANY, THAT YOU HAVE PAID DIRECTLY TO MICROCHIP FOR THIS SOFTWARE.
- *
- * MICROCHIP PROVIDES THIS SOFTWARE CONDITIONALLY UPON YOUR ACCEPTANCE OF THESE
- * TERMS.
- */
-
-/*
- * File:
- * Author:
- * Comments:
- * Revision history:
- */
-
-// This is a guard condition so that contents of this file are not included
-// more than once.
-#ifndef XC_HEADER_TEMPLATE_H
-#define XC_HEADER_TEMPLATE_H
-
 #include "./commonDefs.h"
 #include "./delay.h"
 #include "math.h"
@@ -38,7 +5,6 @@
 #include "stdint.h"
 #include <xc.h> // include processor files - each processor file is guarded.
 
-// TODO Insert C++ class definitions if appropriate
 #define CS 0x0040 // pin 6 active low
 /*
  * Reset triggers the following values:
@@ -107,11 +73,7 @@
        // command)
 #define START_MOVING 0x9F // Start Horizontal scroll
 
-<<<<<<< HEAD
 #define SPI_LEADER_DATA RPOR6bits.RP12R = 7; // set pin RB12 as MOSI/SDO1   RPOR5bits.RP11R = 7 // Less messed up term for MOSI
-=======
-#define SPI_LEADER_DATA RPOR6bits.RP12R = 7 // Less messed up term for MOSI
->>>>>>> b4a7b91 (Added ability to read entire NFC tag into a buffer)
 #define SPI_CLOCK RPOR5bits.RP11R = 8       // SCLK
 
 // Color definitions (16 bit integers):
@@ -226,8 +188,3 @@ void displayReset();
 // TODO If C++ is being used, regular C code needs function names to have C
 // linkage so the functions can be used by the c code.
 
-#ifdef __cplusplus
-}
-#endif /* __cplusplus */
-
-#endif /* XC_HEADER_TEMPLATE_H */

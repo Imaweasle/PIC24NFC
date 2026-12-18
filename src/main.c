@@ -1,5 +1,5 @@
 #include "xc.h"
-#include "./EE2361_SDlib_rev1.h"
+#include "../include/EE2361_SDlib_rev1.h"
 #include "../include/SSD1351.h"
 #include "../include/PN532.h"
 #include "../include/delay.h"
@@ -44,41 +44,44 @@ static point_t seventhLine;
 
 void readTag()
 {
+    // Read the data off of a NFC tag and store it in a buffer
     nfcError_t errBuf;
     readPassiveTargetID(PN532_MIFARE_ISO14443A, uid, &uidLen);
     if(uidLen > 0)
     {
         if(uidLen == 4) 
         {
+            startup();
             for (short int i = 0; i < 64; i++)
             {
                 writeConDisplay("Reading...", firstLine, FONT_8x8, textColor);
-                do
+                if(0 == i % 4 || errBuf) errBuf = mifareClassicAuthenticateBlock(uid, i, 0, defaultKeyA); // Authenticate on each sector
+                if(!errBuf)
                 {
-                    if(0 == i % 4 || errBuf) errBuf = mifareClassicAuthenticateBlock(uid, i, 0, defaultKeyA); // Authenticate on each sector
-                    if(!errBuf)
-                    { // we authenticate on the first sector to avoid manufacturer data
-                        errBuf = mifareClassicReadDataBlock(i, blockData);
-                        if(!errBuf) 
-                        {
-                            for(short int j = 0; j < 16; j++) data[i*16+j] = blockData[j];
-                        } else 
-                        {
-                            writeConDisplay("Read Error  Please scan tag again", firstLine, FONT_8x8, textColor);
-                        }   
+                    errBuf = mifareClassicReadDataBlock(i, blockData);
+                    if(!errBuf) 
+                    {
+                        for(short int j = 0; j < 16; j++) data[i*16+j] = blockData[j];
+                        readSuccess = 1;
                     } else 
                     {
-                        writeConDisplay("Auth Error  Please scan tag again", firstLine, FONT_8x8, textColor);
-                    }
-                } while(errBuf);
+                        writeDisplay("Read Error:", firstLine, FONT_8x8, textColor);
+                        writeConDisplay("Please scan tag again", thirdLine, FONT_8x8, textColor);
+                        readSuccess = 0;
+                        break;
+                    }   
+                } else 
+                {
+                    writeDisplay("Auth Error:", firstLine, FONT_8x8, textColor);
+                    writeConDisplay("Please scan tag again", thirdLine, FONT_8x8, textColor);
+                    readSuccess = 0;
+                    break;
+                }
             }
-            readSuccess = 1;
         }
-            
-        //Reset this loop
         uidLen = 0;
         memset(uid, 0, sizeof(uid));
-        sleep_ms(1000);        
+        sleep_ms(1000);
     }
 }
 
@@ -89,7 +92,8 @@ void setup()
     i2cInit();
     
     TRISB &= 0x3FBF;
-    _TRISB7 = 1;
+    _TRISB7 = 1; // Button 1
+    _TRISB5 = 1; // Button 2
     LATB |= RST;
     chipEnable(0);
     setDC(0);
@@ -100,8 +104,9 @@ void setup()
 
 int main(void) 
 {
-    SPI_init();
     setup();
+    SPI_init();
+    SD_init();
     
     displaySetup();
     
@@ -137,7 +142,7 @@ int main(void)
     
     writeConDisplay(nfcidreg, fifthLine, FONT_8x8, textColor);
     writeDisplay(nfcErrPrint, sixthLine, FONT_8x8, textColor);
-    writeDisplay("Continue  Press", seventhLine, FONT_8x8, textColor);
+    writeDisplay("Btn 1: Continue", seventhLine, FONT_8x8, textColor);
     
     SAMConfig();
     
@@ -148,51 +153,76 @@ int main(void)
     blue.MSB = 0xF8;
     blue.LSB = 0x00;
     
-    char UIDLenString[16];
-    char UIDString[32];
+    char headingString[32];
     char blockString[64];
     
     while(PORTBbits.RB7){}
     startup();
     writeConDisplay("Scan NFC Tag", firstLine, FONT_8x8, textColor);
     
-    for (int i = 0; i < 1024; i++)
-    {
-        data[i] = 1;
-    }
     while(1) {
         readTag();
         sleep_ms(250);
-        if (readSuccess)
+        while (readSuccess)
         {
             startup();
             writeDisplay("Read Complete", firstLine, FONT_8x8, textColor);
-            writeDisplay("Btn 1: Read/Save", fifthLine, FONT_8x8, textColor);
+            writeDisplay("Btn 1: Read/Save", sixthLine, FONT_8x8, textColor);
             writeDisplay("Btn 2: Scan new", seventhLine, FONT_8x8, textColor);
             sleep_ms(1000);
-            /*for (int i = 64; i < 1024; i++)
+            while (PORTBbits.RB7 && PORTBbits.RB5);
+            if (PORTBbits.RB5) // Button 1 press
             {
-                if (data[i] != 0)
+                startup();
+                writeDisplay("Btn 1:Next Block", sixthLine, FONT_8x8, textColor);
+                writeDisplay("Btn 2:Write data", seventhLine, FONT_8x8, textColor);
+                sleep_ms(250);
+                for (int i = 0; i < 64; i++)
                 {
-                    sprintf(blockString, "Read incorrect at block %d", i);
-                    writeConDisplay(blockString, firstLine, FONT_8x8, textColor);
+                    for (int j = 0; j < 16; j++)
+                    {
+                        blockData[j] = data[i*16+j];
+                    }
+                    sprintf(headingString, "blk[%d]:", i);
+                    sprintf(blockString, "%X %X %X %X %X %X %X %X %X %X %X %X %X %X %X %X" , blockData[0], blockData[1], blockData[2], blockData[3], blockData[4], blockData[5], blockData[6], blockData[7], blockData[8], blockData[9], blockData[10], blockData[11], blockData[12], blockData[13], blockData[14], blockData[15]);
+                    writeConDisplay("                ", fourthLine, FONT_8x8, textColor);
+                    writeConDisplay("                ", fifthLine, FONT_8x8, textColor);
+                    writeDisplay(headingString, firstLine, FONT_8x8, textColor);
+                    writeConDisplay(blockString, thirdLine, FONT_8x8, textColor);
+                    while(PORTBbits.RB7 && PORTBbits.RB5);
+                    if (PORTBbits.RB7) 
+                    {
+                        int sdErrCode;
+                        startup();
+                        writeDisplay("Saving...", firstLine, FONT_8x8,textColor);
+                        sdErrCode = SD_writeBlock(1, data); // Write first half
+                        if (!sdErrCode)
+                        {
+                            sdErrCode = SD_writeBlock(2, data[512]); // Write second half
+                        }
+                        if(sdErrCode)
+                        {
+                            sprintf(headingString, "Write Error:%d", sdErrCode);
+                            writeDisplay(headingString, firstLine, FONT_8x8, textColor);
+                            writeDisplay("Btn 1: Continue", seventhLine, FONT_8x8, textColor);
+                        } else
+                        {
+                            writeDisplay("Data Written!", firstLine, FONT_8x8, textColor);
+                            writeDisplay("Btn 1: Continue", seventhLine, FONT_8x8, textColor);
+                        }
+                        while(PORTBbits.RB7);
+                        break;
+                    }
+                    sleep_ms(250);
                 }
-            }*/
-            for (int i = 0; i < 64; i++)
+            } else // Button 2 press
             {
-                for (int j = 0; j < 16; j++)
-                {
-                    blockData[j] = data[i*16+j];
-                }
-                sprintf(blockString, "blk[%d] = %X %X %X %X %X %X %X %X %X %X %X %X %X %X %X %X" , i, blockData[0], blockData[1], blockData[2], blockData[3], blockData[4], blockData[5], blockData[6], blockData[7], blockData[8], blockData[9], blockData[10], blockData[11], blockData[12], blockData[13], blockData[14], blockData[15]);
-                writeConDisplay("                ", thirdLine, FONT_8x8, textColor);
-                writeConDisplay("                ", fourthLine, FONT_8x8, textColor);
-                writeConDisplay(blockString, firstLine, FONT_8x8, textColor);
-                while(PORTBbits.RB7);
-                sleep_ms(100);
-            }
+                startup();
+                writeDisplay("Scan NFC Tag", firstLine, FONT_8x8, textColor);
+                readSuccess = 0;
+                for (int i = 0; i < 1024; i++) data[i] = 0;
+            }  
 
-            while(PORTBbits.RB7);
         }
     }
     return 0;

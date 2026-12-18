@@ -13,7 +13,10 @@ void displaySetup() {
     IEC0bits.SPI1IE = 0; // Disable the interrupt
     
     
-    // SPI1CON1 Register Settings
+    // SPI1 Register Settings
+    SPI1STAT = 0; // Reset SPI registers
+    SPI1CON1 = 0;
+    
     SPI1CON1bits.DISSCK = 0;    // Internal serial clock is enabled
     SPI1CON1bits.DISSDO = 0;    // SDOx pin is controlled by the module
     SPI1CON1bits.MODE16 = 0;    // Communication is byte-wide (8 bits)
