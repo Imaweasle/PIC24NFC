@@ -57,8 +57,12 @@ void SPI_init(void) {
     // setting the peripheral (or slave) clock frequency (SCK1)
     // SPI1 has a primary and secondary clock prescalar (PPRE & SPRE)
     // for initialization, SD card SCLK must be at 100kHz to 400kHz; choose 250kHz
+<<<<<<< HEAD
     //SPI1CON1bits.PPRE = 0b00; // PPRE = 64
     SPI1CON1bits.PPRE = 2;
+=======
+    SPI1CON1bits.PPRE = 0b10; // PPRE = 64
+>>>>>>> b4a7b91 (Added ability to read entire NFC tag into a buffer)
     SPI1CON1bits.SPRE = 0b111; // SPRE = 1
 
     SPI1STATbits.SPIEN = 1; // enable SPI on PIC24

@@ -107,7 +107,11 @@
        // command)
 #define START_MOVING 0x9F // Start Horizontal scroll
 
+<<<<<<< HEAD
 #define SPI_LEADER_DATA RPOR6bits.RP12R = 7; // set pin RB12 as MOSI/SDO1   RPOR5bits.RP11R = 7 // Less messed up term for MOSI
+=======
+#define SPI_LEADER_DATA RPOR6bits.RP12R = 7 // Less messed up term for MOSI
+>>>>>>> b4a7b91 (Added ability to read entire NFC tag into a buffer)
 #define SPI_CLOCK RPOR5bits.RP11R = 8       // SCLK
 
 // Color definitions (16 bit integers):
