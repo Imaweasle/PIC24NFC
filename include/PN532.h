@@ -3,14 +3,14 @@
 #include "delay.h"
 #include <xc.h>
 
-//#ifndef PN532LIB
-//#define PN532LIB
+// #ifndef PN532LIB
+// #define PN532LIB
 
 #define PN532_ADDR 0x24
 
-
-//I did copy the command definitions from the adafruit library, the datasheet doesn't seem to have a nice table of all commands
-//and realistically it would still be copying data from the datasheet anyways.
+// I did copy the command definitions from the adafruit library, the datasheet
+// doesn't seem to have a nice table of all commands and realistically it would
+// still be copying data from the datasheet anyways.
 
 // PN532 Commands
 #define PN532_COMMAND_DIAGNOSE (0x00)
@@ -152,39 +152,40 @@ enum nfcError {
   MIFARE_WRITE_ERROR = 12
 };
 
+extern const byte defaultKeyA[6]; // Manufacturer default KeyA for
+                                  // authentication
 
-extern const byte defaultKeyA[6]; //Manufacturer default KeyA for authentication
-
-//I was prototyping something but realized it may be too complicated to do rn
+// I was prototyping something but realized it may be too complicated to do rn
 /*
 
 struct mifareClassic {
 
-    
-    byte uid[4]; 
-    
+
+    byte uid[4];
+
     byte ATQA[2]; //Says what type of card it is
     byte SAK; //Says what protocols are supported
-    
+
     byte* data;
     byte dataSize; //This is measured in sectors
     byte sectorSize; //This is measured in blocks
     byte blockSize; //This is measured in bytes
-    
+
 };
 struct mifareUltralight {
 
-    
-    byte uid[7]; //I would do this better if this was C++, alas we have no polymorphism or inheretance in C
-    
+
+    byte uid[7]; //I would do this better if this was C++, alas we have no
+polymorphism or inheretance in C
+
     byte ATQA[2]; //Says what type of card it is
     byte SAK; //Says what protocols are supported
-    
+
     byte* data;
     byte dataSize; //This is measured in sectors
     byte sectorSize; //This is measured in blocks
     byte blockSize; //This is measured in bytes
-    
+
 };
 
 typedef struct mifareClassic mifareClassic_t;
@@ -194,11 +195,11 @@ typedef struct mifareUltralight mifareUltralight_t;
 
 */
 
-//Typedef error code custom type
+// Typedef error code custom type
 typedef enum nfcError nfcError_t;
 
 /**
- * Unimplemented 
+ * Unimplemented
  * @return
  */
 nfcError_t nfcInit();
@@ -218,7 +219,8 @@ void i2cInit();
 nfcError_t i2cWrite(byte *data, byte len, bool noStop);
 
 /**
- * Higher level function which handles massaging the data we send into the correct information packets
+ * Higher level function which handles massaging the data we send into the
+ * correct information packets
  * @param data: data to send to the PN532
  * @param len: Length of said data
  * @return Error Code
@@ -241,9 +243,9 @@ nfcError_t nfcCmd(byte cmd);
  */
 nfcError_t i2cRead(byte *data, byte len, bool noStop);
 
-
 /**
- * Uses the getFirmware command to get the model and firmware of the connected PN532
+ * Uses the getFirmware command to get the model and firmware of the connected
+ * PN532
  * @param info: 4 byte array to be filled with data
  * @return error code
  */
@@ -251,7 +253,8 @@ nfcError_t readICInfo(byte *info);
 
 /**
  * Higher level read function which handles the information frame
- * @param data: buffer to store data into.  If there is not enough space it will crash
+ * @param data: buffer to store data into.  If there is not enough space it will
+ * crash
  * @return Error code
  */
 nfcError_t nfcRead(byte *data);
@@ -270,47 +273,56 @@ nfcError_t nfcResponseLength(byte *len);
 nfcError_t readAckFrame();
 
 /**
- * Configure the Secure Access Module (basically just tells it to ignore it for now)
+ * Configure the Secure Access Module (basically just tells it to ignore it for
+ * now)
  * @return error code
  */
 nfcError_t SAMConfig();
 
-//Unimplemented
+// Unimplemented
 nfcError_t getStatus();
 
 /**
  * Read UUID, ACQA and SAK of the target
- * @param cardBaudRate: a setting preset for baud rate to establish communication
+ * @param cardBaudRate: a setting preset for baud rate to establish
+ * communication
  * @param uid: buffer to store a uid into.  Can be 7 or 4 bytes
  * @param len: length of the uid
  * @return error code
  */
-nfcError_t readPassiveTargetID(byte cardBaudRate, byte* uid, byte* len);
+nfcError_t readPassiveTargetID(byte cardBaudRate, byte *uid, byte *len);
 
 /**
  * Attempts to authenticate data access with given key
  * @param uid: UID of the card one is trying to communicate with
  * @param blockNumber: Block number to authenticate
  * @param keyNumber: 0 for KEYA or 1 for KEYB
- * @param keyData: just put in defaultKeyA for now.  Should work on unlocked cards
+ * @param keyData: just put in defaultKeyA for now.  Should work on unlocked
+ * cards
  * @return error  code
  */
-nfcError_t mifareClassicAuthenticateBlock(byte* uid, uint32_t blockNumber, byte keyNumber, byte *keyData);
+nfcError_t mifareClassicAuthenticateBlock(byte *uid, uint32_t blockNumber,
+                                          byte keyNumber, byte *keyData);
 
 /**
- * After checking authentication we can read a full block off of a mifare classic card
+ * After checking authentication we can read a full block off of a mifare
+ * classic card
  * @param blockNumber block number to read
  * @param data array of at least 16 bytes to put the block data into
  * @return error code
  */
-nfcError_t mifareClassicReadDataBlock(byte blockNumber, byte* data);
+nfcError_t mifareClassicReadDataBlock(byte blockNumber, byte *data);
 
-//Not yet implemented
+// Not yet implemented
 nfcError_t readCard();
 
+/**
+ * After authentication has been completed on the sector in question we can
+ * write 16 bytes to a block in that sector
+ * @param blockNumber: block number to write to.
+ * @param data: array of 16 bytes which should be passed in and written to the
+ * block return error code
+ */
+nfcError_t mifareClassicWriteDataBlock(byte blockNumber, byte *data);
 
-
-nfcError_t mifareClassicWriteDataBlock(byte blockNumber, byte* data);
-
-
-//#endif
+// #endif

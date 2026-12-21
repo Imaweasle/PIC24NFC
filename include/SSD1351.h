@@ -73,8 +73,10 @@
        // command)
 #define START_MOVING 0x9F // Start Horizontal scroll
 
-#define SPI_LEADER_DATA RPOR6bits.RP12R = 7; // set pin RB12 as MOSI/SDO1   RPOR5bits.RP11R = 7 // Less messed up term for MOSI
-#define SPI_CLOCK RPOR5bits.RP11R = 8       // SCLK
+#define SPI_LEADER_DATA                                                        \
+  RPOR6bits.RP12R = 7; // set pin RB12 as MOSI/SDO1   RPOR5bits.RP11R = 7 //
+                       // Less messed up term for MOSI
+#define SPI_CLOCK RPOR5bits.RP11R = 8 // SCLK
 
 // Color definitions (16 bit integers):
 
@@ -109,10 +111,15 @@ void drawLine(point_t start, point_t end, color_t color);
  * Writes an up to 16 character string from the given font (fontSelect) at start
  * point in the given color (Does not check for string length) start point is
  * the top left corner of the font.
- * @params const char* str, point_t start, font_t fontSelect, color_t color
+ * @param str, string to print
+ * @param start, point_t at the bottom left of the first character to be written
+ * to the display
+ * @param fontSelect, font_t to print in
+ * @param color, color_t to print in
  * @returns an unimplemented integer error code, ignore it.
  */
-int writeDisplay(const char *str, point_t start, font_t fontSelect, color_t color);
+int writeDisplay(const char *str, point_t start, font_t fontSelect,
+                 color_t color);
 
 /*
  * Internal command to run a for loop of blocking NOP instructions for a given
@@ -141,25 +148,27 @@ byte spiWrite(byte *data, uint16_t len);
 
 /**
  * Writes display in consecutive wrapping lines from the start point
- * @param str
- * @param start
- * @param fontSelect
- * @param color
- * @return 
+ * @param str, string to write to display
+ * @param start, point_t at the starting x and y location, this will act as the
+ * bottom left pixel
+ * @param fontSelect, font_t to use when writing
+ * @param color, color_t to write to the display in
+ * @return Unimplemented Error Byte
  */
-int writeConDisplay(const char *str, point_t start, font_t fontSelect, color_t color);
+int writeConDisplay(const char *str, point_t start, font_t fontSelect,
+                    color_t color);
 
 /**
  * Internal command which sets the chipEnable line
- * params bool x (on or off)
+ * param x (on or off)
  */
 void chipEnable(bool x);
+
 /**
  * Internal command which sets the Data not Command line
- * params bool x (on or off)
+ * param x (on or off)
  */
 void setDC(bool x);
-
 
 /**
  * Sets the column range to write to
@@ -176,9 +185,9 @@ void setColumn(byte start, byte stop);
 void setRow(byte start, byte stop);
 
 /**
- * 
- * @param spot
- * @param color
+ * Prints a single pixel to a given spot on the display
+ * @param spot, point_t to print to
+ * @param color, color_t for the pixel
  */
 void setPixel(point_t spot, color_t color);
 
@@ -187,4 +196,3 @@ void displayReset();
 
 // TODO If C++ is being used, regular C code needs function names to have C
 // linkage so the functions can be used by the c code.
-
