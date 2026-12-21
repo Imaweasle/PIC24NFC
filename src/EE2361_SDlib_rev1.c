@@ -58,7 +58,7 @@ void SPI_init(void) {
     // SPI1 has a primary and secondary clock prescalar (PPRE & SPRE)
     // for initialization, SD card SCLK must be at 100kHz to 400kHz; choose 250kHz
     //SPI1CON1bits.PPRE = 0b00; // PPRE = 64
-    SPI1CON1bits.PPRE = 2;
+    SPI1CON1bits.PPRE = 0b00;
     SPI1CON1bits.SPRE = 0b111; // SPRE = 1
 
     SPI1STATbits.SPIEN = 1; // enable SPI on PIC24

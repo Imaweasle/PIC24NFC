@@ -1,5 +1,5 @@
 #include "xc.h"
-#include "./EE2361_SDlib_rev1.h"
+#include "../include/EE2361_SDlib_rev1.h"
 #include "../include/SSD1351.h"
 #include "../include/PN532.h"
 #include "../include/delay.h"
@@ -26,13 +26,74 @@
 // Fail-Safe Clock Monitor is enabled)
 #pragma config FNOSC = FRCPLL
 
-void setup() {
+// NFC data
+static byte data[1024];
+static byte blockData[16];
+static byte uidLen = 0;
+static byte uid[7];
+static byte readSuccess = 0; // 0 if no data available, 1 if available data
+
+//Screen variables
+static color_t textColor;
+static point_t firstLine;
+static point_t thirdLine;
+static point_t fourthLine;
+static point_t fifthLine;
+static point_t sixthLine;
+static point_t seventhLine;
+
+void readTag()
+{
+    // Read the data off of a NFC tag and store it in a buffer
+    nfcError_t errBuf;
+    readPassiveTargetID(PN532_MIFARE_ISO14443A, uid, &uidLen);
+    if(uidLen > 0)
+    {
+        if(uidLen == 4) 
+        {
+            startup();
+            for (short int i = 0; i < 64; i++)
+            {
+                writeConDisplay("Reading...", firstLine, FONT_8x8, textColor);
+                if(0 == i % 4 || errBuf) errBuf = mifareClassicAuthenticateBlock(uid, i, 0, defaultKeyA); // Authenticate on each sector
+                if(!errBuf)
+                {
+                    errBuf = mifareClassicReadDataBlock(i, blockData);
+                    if(!errBuf) 
+                    {
+                        for(short int j = 0; j < 16; j++) data[i*16+j] = blockData[j];
+                        readSuccess = 1;
+                    } else 
+                    {
+                        writeDisplay("Read Error:", firstLine, FONT_8x8, textColor);
+                        writeConDisplay("Please scan tag again", thirdLine, FONT_8x8, textColor);
+                        readSuccess = 0;
+                        break;
+                    }   
+                } else 
+                {
+                    writeDisplay("Auth Error:", firstLine, FONT_8x8, textColor);
+                    writeConDisplay("Please scan tag again", thirdLine, FONT_8x8, textColor);
+                    readSuccess = 0;
+                    break;
+                }
+            }
+        }
+        uidLen = 0;
+        memset(uid, 0, sizeof(uid));
+        sleep_ms(1000);
+    }
+}
+
+void setup() 
+{
     CLKDIVbits.RCDIV = 0; //Set Clock to correct speed
     AD1PCFG = 0xFFFF; //All digital
     i2cInit();
     
     TRISB &= 0x3FBF;
-    _TRISB7 = 1;
+    _TRISB7 = 1; // Button 1
+    _TRISB5 = 1; // Button 2
     LATB |= RST;
     chipEnable(0);
     setDC(0);
@@ -41,66 +102,49 @@ void setup() {
 }
 
 
-int main(void) {
-    SPI_init();
+int main(void) 
+{
     setup();
+    SPI_init();
+    SD_init();
     
     displaySetup();
     
     startup();
-    point_t start;
-    start.x = 0;
-    start.y = 120;
-    point_t end;
-    end.x = 0;
-    end.y = 112;
-    color_t line;
-    line.MSB = 0x07;
-    line.LSB = 0xE0;
-    point_t thirdLine;
+    
+    firstLine.x = 0;
+    firstLine.y = 120;
+    textColor.MSB = 0x07;
+    textColor.LSB = 0xE0;
     thirdLine.x = 0;
     thirdLine.y = 104;
-    point_t fourthLine;
     fourthLine.x = 0;
     fourthLine.y = 96;
-    point_t fifthLine;
     fifthLine.x = 0;
     fifthLine.y = 88;
-    point_t sixthLine;
     sixthLine.x = 0;
     sixthLine.y = 50;
-    point_t seventhLine;
     seventhLine.x = 0;
     seventhLine.y = 34;
-    point_t limitTest;
-    limitTest.x = 127;
-    limitTest.y = 127;
-    //drawLine(start, end, line);
+    
     char nfcidreg[32];
     char nfcErrPrint[20];
-    setPixel(limitTest,line);
-    /*writeConDisplay("ABCDEFGHIJKLMNO", start, FONT_8x8,line);
-    writeDisplay("PQRSTUVWXYZabcd", end, FONT_8x8, line);
-    writeDisplay("efghijklmnopqrs", thirdLine, FONT_8x8, line);
-    writeDisplay("tuvwxyz12345678", fourthLine, FONT_8x8, line);
-    writeDisplay("90",fifthLine, FONT_8x8, line); */
-    writeConDisplay("Hello World!", start, FONT_8x8,line);
+    
+    writeConDisplay("Hello World!", firstLine, FONT_8x8, textColor);
     byte idInfo[4] = {0,0,0,0};
     
     int nfcErrCode = 0;
     nfcErrCode = readICInfo(&idInfo);
     
-    sprintf(nfcidreg, "NFC ID:%X %X %X %X ",idInfo[0], idInfo[1], idInfo[2], idInfo [3]);
+    sprintf(nfcidreg, "NFC ID:%X:%X:%X:%X",idInfo[0], idInfo[1], idInfo[2], idInfo [3]);
     
     sprintf(nfcErrPrint, "Err Code:%d", nfcErrCode);
     
-    writeConDisplay(nfcidreg, sixthLine, FONT_8x8, line);
-    writeDisplay(nfcErrPrint, seventhLine, FONT_8x8, line);
+    writeConDisplay(nfcidreg, fifthLine, FONT_8x8, textColor);
+    writeDisplay(nfcErrPrint, sixthLine, FONT_8x8, textColor);
+    writeDisplay("Btn 1: Continue", seventhLine, FONT_8x8, textColor);
     
     SAMConfig();
-    
-    byte uidLen = 0;
-    byte uid[7];
     
     color_t red;
     red.MSB = 0x00;
@@ -109,47 +153,77 @@ int main(void) {
     blue.MSB = 0xF8;
     blue.LSB = 0x00;
     
-    byte blockData[16];
+    char headingString[32];
+    char blockString[64];
     
-    char UIDLenString[16];
-    char UIDString[32];
-    char blockString[48];
-    byte defaultKeyA[6] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF }; //Manufacturer default KeyA for authentication
-    
-    nfcError_t errBuf;
+    while(PORTBbits.RB7){}
+    startup();
+    writeConDisplay("Scan NFC Tag", firstLine, FONT_8x8, textColor);
     
     while(1) {
-        readPassiveTargetID(PN532_MIFARE_ISO14443A, uid, &uidLen);
-        if(uidLen > 0){
+        readTag();
+        sleep_ms(250);
+        while (readSuccess)
+        {
             startup();
-            sprintf(UIDLenString, "UID Len: %d", uidLen);
-            sprintf(UIDString, "UID: %X %X %X %X", uid[0], uid[1], uid[2], uid[3]);
-            writeDisplay(UIDLenString, thirdLine, FONT_8x8, red);
-            writeConDisplay(UIDString, fourthLine, FONT_8x8, blue);
-            if(uidLen == 4) {
-                errBuf = mifareClassicAuthenticateBlock(uid, 4, 0, defaultKeyA);
-                if(!errBuf){ // we authenticate on the first sector to avoid manufacturer data
-                    errBuf = mifareClassicReadDataBlock(4, blockData);
-                    if(!errBuf) {
-                        sprintf(blockString, "blk[%d] = %X %X %X %X %X %X %X %X %X %X %X %X %X %X %X %X" , 4, blockData[0], blockData[1], blockData[2], blockData[3], blockData[4], blockData[5], blockData[6], blockData[7], blockData[8], blockData[9], blockData[10], blockData[11], blockData[12], blockData[13], blockData[14], blockData[15]);
-                        
-                    } else {
-                        sprintf(blockString, "READ ERROR: %d", errBuf);
-                    }
-                        
-                } else {
-                    sprintf(blockString, "AUTH ERROR: %d", errBuf);
-                }
-                writeConDisplay(blockString, fifthLine, FONT_8x8, line);
-            }
-            
-            //Reset this loop
-            uidLen = 0;
-            memset(uid, 0, sizeof(uid));
+            writeDisplay("Read Complete", firstLine, FONT_8x8, textColor);
+            writeDisplay("Btn 1: Read/Save", sixthLine, FONT_8x8, textColor);
+            writeDisplay("Btn 2: Scan new", seventhLine, FONT_8x8, textColor);
             sleep_ms(1000);
-            
+            while (PORTBbits.RB7 && PORTBbits.RB5);
+            if (PORTBbits.RB5) // Button 1 press
+            {
+                startup();
+                writeDisplay("Btn 1:Next Block", sixthLine, FONT_8x8, textColor);
+                writeDisplay("Btn 2:Write data", seventhLine, FONT_8x8, textColor);
+                sleep_ms(250);
+                for (int i = 0; i < 64; i++)
+                {
+                    for (int j = 0; j < 16; j++)
+                    {
+                        blockData[j] = data[i*16+j];
+                    }
+                    sprintf(headingString, "blk[%d]:", i);
+                    sprintf(blockString, "%X %X %X %X %X %X %X %X %X %X %X %X %X %X %X %X" , blockData[0], blockData[1], blockData[2], blockData[3], blockData[4], blockData[5], blockData[6], blockData[7], blockData[8], blockData[9], blockData[10], blockData[11], blockData[12], blockData[13], blockData[14], blockData[15]);
+                    writeConDisplay("                ", fourthLine, FONT_8x8, textColor);
+                    writeConDisplay("                ", fifthLine, FONT_8x8, textColor);
+                    writeDisplay(headingString, firstLine, FONT_8x8, textColor);
+                    writeConDisplay(blockString, thirdLine, FONT_8x8, textColor);
+                    while(PORTBbits.RB7 && PORTBbits.RB5);
+                    if (PORTBbits.RB7) 
+                    {
+                        int sdErrCode;
+                        startup();
+                        writeDisplay("Saving...", firstLine, FONT_8x8,textColor);
+                        sdErrCode = SD_writeBlock(1, data); // Write first half
+                        if (!sdErrCode)
+                        {
+                            sdErrCode = SD_writeBlock(2, data[512]); // Write second half
+                        }
+                        if(sdErrCode)
+                        {
+                            sprintf(headingString, "Write Error:%d", sdErrCode);
+                            writeDisplay(headingString, firstLine, FONT_8x8, textColor);
+                            writeDisplay("Btn 1: Continue", seventhLine, FONT_8x8, textColor);
+                        } else
+                        {
+                            writeDisplay("Data Written!", firstLine, FONT_8x8, textColor);
+                            writeDisplay("Btn 1: Continue", seventhLine, FONT_8x8, textColor);
+                        }
+                        while(PORTBbits.RB7);
+                        break;
+                    }
+                    sleep_ms(250);
+                }
+            } else // Button 2 press
+            {
+                startup();
+                writeDisplay("Scan NFC Tag", firstLine, FONT_8x8, textColor);
+                readSuccess = 0;
+                for (int i = 0; i < 1024; i++) data[i] = 0;
+            }  
+
         }
-        sleep_ms(10);
     }
     return 0;
 }
