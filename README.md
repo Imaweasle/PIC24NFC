@@ -2,7 +2,7 @@
 
 A project for a microcontroller class.  Uses a PIC24FJ64GA002 to control an NFC module and OLED display for the purposes of interfacing with NFC technology.
 
-## SSD1351 driver
+## SSD1351 driver - Lydia Schieffer
 
 The SSD1351 communicates over SPI with the PIC24FJ64GA002 which should be configured to run at the maximum instruction frequency (16 MHz FCY) prescalers for the SPI clock may not work if at a different FCY.  The following functions are defined:
 
@@ -123,7 +123,7 @@ writeDisplay("Hello World!", line1, FONT_8x8, green);
 //Some code after this
 ```
 
-## PN532 Driver
+## PN532 Driver - Lydia Schieffer
 
 The PN532 communicates over I2C to the PIC.  The connection does not contain an IRQ pin although the commands we send pretend there is an IRQ pin (It seemed to be required so I think the IRQ pin is used on the module we have internally).  The PN532 has much more formatted data than the SPI display has so it that is reflected in what initially may seem to be redundant function definitions where one is a Hardware Abstraction Layer or HAL and one is a function which actually properly formats a data-frame and handles ACK sequences with the PN532.  The functions are as follows:
 
