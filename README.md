@@ -323,3 +323,7 @@ enum nfcError {
 ```
 
 The library does not support NDEF formatted Mifare Classic cards.  
+
+## Main functionality
+
+Communicates between the display, PN532 NFC reader/writer, and SD card module to allow reading of NFC tag data and saving to a microSD card. It uses two buttons wired with pull-up resistors to allow for user interaction for scanning, reading, and saving tag data.
