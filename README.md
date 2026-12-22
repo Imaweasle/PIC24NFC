@@ -324,6 +324,138 @@ enum nfcError {
 
 The library does not support NDEF formatted Mifare Classic cards.  
 
+
+
+## SD Card Driver - Kiefer 
+
+As part of this project, the functionality included storing important data like NFC UID onto a storage system like an SD card. To use the SD card, an SD card-breadboard adapter module was used, which communicated with the PIC24 using SPI communication protocol. 
+The SD card driver contains functions for initializing SPI communication and SD card specific commands via SPI data transfer, as well as reading and writing data on the SD card. The `SD_sendCommand()` function and read/write functions are added here:
+
+```C
+uint8_t SD_sendCommand(uint8_t cmd, uint32_t arg, uint8_t crc) {
+    uint8_t response = 0xFF; // bit 7 has to be 1
+    uint8_t timeout = 0;
+    
+    SD_select();
+    
+    // writes sequences of byes
+    SPI_transfer(0x40 | cmd); // start bit (0), Host bit (1), 6-bit command
+    SPI_transfer((uint8_t)(arg >> 24)); // only sends the first 8 bits in the sent argument
+    SPI_transfer((uint8_t)(arg >> 16));
+    SPI_transfer((uint8_t)(arg >> 8)); 
+    SPI_transfer((uint8_t)arg); // only sends the last 8 bits
+    SPI_transfer(crc); 
+    // the SD card is left selected because some commands need to write multiple times
+    
+    while((response & 0x80) && timeout < 10) {
+        // after 10 attempts to receive data, it gives up
+        response = SPI_transfer(0xFF); // gives codes that show what happened when talking to SD
+        timeout++; 
+    }
+    return response; // return the received bytes from the SPI transaction    
+}
+```
+
+There are a lot of these specific 48-bit SD commands like CMD0, CMD8, CMD55, CMD58, and many many more. Each command contains bits telling the specific command,  the 32 bit address for the command, and the CRC which contains all the information. 
+
+```C
+uint8_t SD_readSector(uint32_t sectorAddress, uint8_t sectorBuffer[]) {
+    // this sends CMD17 to SD card, in which it should respond with R1 response (0x00)
+    // once it does, we send dummy clock cycles until it sends 0xFE token
+    // after that, the SD card will send the sector of 512 bytes to PIC24
+    // it will be captured in a buffer
+    
+    uint8_t response = SD_sendCommand(17, sectorAddress, 0x01); // send CMD17 to read a sector of data (512 bytes)
+    if (!response) {
+        // if response is 0x00...
+        uint8_t token = 0xFF;
+        uint16_t timeout = 0;
+        while ((token != 0xFE) && (timeout < 10000)) {
+            // looking for token of 0xFE to continue
+            token = SPI_transfer(0xFF); // send 8 dummy clock cycles to wait 
+            timeout++;
+        }
+        if (token != 0xFE) {
+            SD_deselect();
+            
+            return 1; // error code 1: did not retrieve correct token
+        }
+        
+        for (int i = 0; i < 512; i++) {
+            sectorBuffer[i] = SPI_transfer(0xFF); // allows the transfer of data into buffer
+        }
+        
+        SPI_transfer(0xFF);
+        SPI_transfer(0xFF);
+        
+        SD_deselect();
+    }
+    else {
+        SD_deselect();
+        
+        return 2; // error code 2: CMD17 did not respond with 0x00
+    }
+    
+    return 0; // 0 = success
+}
+
+uint8_t SD_writeBlock(uint32_t blockAddress, uint8_t data[]) {
+    // literally the opposite of reading. Send CMD24 to write to SD card
+    // remember, do not write to blockAddress 0. That is the boot address
+    uint8_t response = SD_sendCommand(24, blockAddress, 0xFF); // send CMD17 to read a sector of data (512 bytes)
+    if (!response) {
+        // if response is 0x00...
+        SPI_transfer(0xFF);
+        SPI_transfer(0xFE); // this time we send the token to the SD
+        
+        // send data
+        for (int i = 0; i < 512; i++) {
+            SPI_transfer(data[i]); // allows the transfer of data into buffer
+        }
+        
+        // send 2 dummy bytes to transmit CRC 
+        SPI_transfer(0xFF); // CRC high bits
+        SPI_transfer(0xFF); // CRC low bits
+        
+        // now read the data response from the SD card; if the lower 5 bits are 0x05, it accepted the data
+        response = SPI_transfer(0xFF);
+        if ((response & 0x1F) != 0x05) {
+            return 1; // error code 1: SD did not accept the data
+        }
+        
+        uint16_t timeout = 0;
+        while ((SPI_transfer(0xFF) == 0) && (timeout < 50000)) {
+            timeout++;
+            if (timeout >= 50000) return 2; // error code 2: SD card timed out
+        }
+        
+        SD_deselect();
+    }
+    else {
+        SD_deselect();
+        
+        return 3; // error code 3: CMD24 did not respond with 0x00
+    }
+    
+    return 0; // 0 = success
+}
+```
+
+These are the reading and writing functionalities of the SD driver that use the `SD_sendCommand()` to start the read/write process. It reads all the data into a buffer to be used, or for writing, writes information from a buffer onto the SD card sectors specified by argument. 
+
+The SD card is made up of these sectors of 512 bytes each that the PIC24 can read and write to via these functions, but the SD card **must be contiguous**, which means the data that makes up each file is in order linearly on the SD card. This makes it so we know exactly where all the data is for anything we write to the SD card without needing to implement a complex FAT32 filesystem in C for the PIC24. 
+
+On our SD card is a bin file that stores all the NFC data gathered from the NFC module. This data should be written to the bin file directly because on the contiguity of the SD card. In the SD card driver, there is a `SD_scan()` function to scan for a specific data sequence on the SD card. Using this, the location of the bin file was determined to be sector 40992 on the SD card, so all data should be written to that location or linearly after per NFC read. 
+
+```C
+uint32_t SD_scan(uint8_t buffer[], const char goal[], uint16_t length, uint32_t startSector, uint32_t endSector);
+    // buffer is an array of size 512 (size of SD sector) that will hold the values you read in each iteration
+    // goal is an array of size length containing a sequence of bits that you are searching for
+    // IMPORTANT: This function assumes the sequence is starting at byte zero of a sector
+```
+
+
+
 ## Main functionality
 
 Communicates between the display, PN532 NFC reader/writer, and SD card module to allow reading of NFC tag data and saving to a microSD card. It uses two buttons wired with pull-up resistors to allow for user interaction for scanning, reading, and saving tag data.
